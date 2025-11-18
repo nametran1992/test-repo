@@ -1,0 +1,68 @@
+name: Release Dev Workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_number:
+        description: 'Job number'
+        required: true
+        default: '1'
+      commands:
+        description: 'Commands to run (JSON array)'
+        required: true
+        default: '[]'
+
+jobs:
+  run-commands:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      
+      - name: Setup environment
+        run: |
+          echo "=========================================="
+          echo "🚀 Starting Job #${{ github.event.inputs.job_number }}"
+          echo "=========================================="
+          echo "Timestamp: $(date)"
+          echo "Runner OS: $RUNNER_OS"
+          echo "Working Directory: $(pwd)"
+          echo ""
+      
+      - name: Execute commands
+        run: |
+          echo "📋 Executing command list..."
+          echo ""
+          
+          # Parse commands from input
+          COMMANDS='${{ github.event.inputs.commands }}'
+          
+          # Execute each command
+          echo "$COMMANDS" | jq -r '.[]' | while IFS= read -r cmd; do
+            if [ ! -z "$cmd" ]; then
+              echo "▶️  Running: $cmd"
+              echo "---"
+              eval "$cmd"
+              EXIT_CODE=$?
+              if [ $EXIT_CODE -ne 0 ]; then
+                echo "❌ Command failed with exit code: $EXIT_CODE"
+                exit $EXIT_CODE
+              fi
+              echo ""
+            fi
+          done
+          
+          echo "✅ All commands completed successfully!"
+      
+      - name: Job summary
+        run: |
+          echo ""
+          echo "=========================================="
+          echo "✨ Job #${{ github.event.inputs.job_number }} Summary"
+          echo "=========================================="
+          echo "Status: Completed"
+          echo "Repository: ${{ github.repository }}"
+          echo "Workflow: ${{ github.workflow }}"
+          echo "Run number: ${{ github.run_number }}"
+          echo "Completed at: $(date)"
+          echo "=========================================="
